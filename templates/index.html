@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mood Quotes</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Anime.js for animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+  <!-- Particles.js for background effects -->
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4, #a18cd1, #fbc2eb);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+    }
+
+    @keyframes gradientBG {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+
+    .quote-card {
+      backdrop-filter: blur(12px);
+      background: rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 600px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 8px 32px 0 rgba(31,38,135,0.37);
+      transition: transform 0.5s;
+    }
+
+    .quote-card:hover {
+      transform: scale(1.05);
+    }
+
+    .btn {
+      margin: 0.5rem;
+      padding: 0.5rem 1.5rem;
+      border-radius: 10px;
+      font-weight: bold;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 15px rgba(255,255,255,0.7);
+    }
+
+    .quote-text {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .quote-author {
+      font-size: 1.2rem;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Particles background -->
+  <div id="particles-js" class="absolute inset-0 -z-10"></div>
+
+  <div class="quote-card">
+    <div id="quote-text" class="quote-text">Click a button to get a mood quote!</div>
+    <div id="quote-author" class="quote-author"></div>
+
+    <div class="mt-6">
+      <button onclick="fetchQuote('happy')" class="btn bg-yellow-400">Happy</button>
+      <button onclick="fetchQuote('sad')" class="btn bg-blue-400">Sad</button>
+      <button onclick="fetchQuote('motivated')" class="btn bg-green-400">Motivated</button>
+      <button onclick="fetchQuote('random')" class="btn bg-pink-400">Random</button>
+    </div>
+  </div>
+
+  <script>
+    // Initialize particles.js
+    particlesJS("particles-js", {
+      "particles": {
+        "number": {"value": 80},
+        "size": {"value": 3},
+        "move": {"speed": 2},
+        "line_linked": {"enable": true, "distance": 150, "color": "#ffffff"}
+      }
+    });
+
+    async function fetchQuote(mood) {
+      const quoteText = document.getElementById('quote-text');
+      const quoteAuthor = document.getElementById('quote-author');
+
+      // Loading animation
+      quoteText.innerHTML = "Fetching quote...";
+      quoteAuthor.innerHTML = "";
+      
+      try {
+        const response = await fetch(mood === 'random' ? '/quote' : `/quote/mood?mood=${mood}`);
+        const data = await response.json();
+        
+        if (data.detail) {
+          quoteText.innerHTML = data.detail;
+          quoteAuthor.innerHTML = "";
+          return;
+        }
+
+        // Animate quote text
+        anime({
+          targets: '#quote-text',
+          opacity: [0, 1],
+          translateY: [-20, 0],
+          easing: 'easeOutExpo',
+          duration: 800,
+          update: () => {
+            quoteText.innerHTML = data.quote;
+          }
+        });
+
+        anime({
+          targets: '#quote-author',
+          opacity: [0, 1],
+          translateY: [20, 0],
+          easing: 'easeOutExpo',
+          duration: 800,
+          update: () => {
+            quoteAuthor.innerHTML = "- " + (data.author || "Unknown");
+          }
+        });
+
+        // Mood-specific effects
+        if (mood === 'happy') {
+          confettiEffect();
+        } else if (mood === 'sad') {
+          rainEffect();
+        }
+      } catch (err) {
+        quoteText.innerHTML = "Failed to fetch quote!";
+      }
+    }
+
+    // Confetti effect
+    function confettiEffect() {
+      const duration = 2000;
+      const end = Date.now() + duration;
+
+      (function frame() {
+        const colors = ['#ff0', '#f0f', '#0ff', '#0f0'];
+        const confetti = document.createElement('div');
+        confetti.style.position = 'fixed';
+        confetti.style.width = '10px';
+        confetti.style.height = '10px';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+        confetti.style.top = '0px';
+        confetti.style.left = Math.random()*window.innerWidth + 'px';
+        document.body.appendChild(confetti);
+
+        anime({
+          targets: confetti,
+          translateY: window.innerHeight,
+          rotate: 360,
+          easing: 'linear',
+          duration: 2000,
+          complete: () => confetti.remove()
+        });
+
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+    }
+
+    // Simple rain effect for sad mood
+    function rainEffect() {
+      const duration = 2000;
+      const end = Date.now() + duration;
+
+      (function frame() {
+        const drop = document.createElement('div');
+        drop.style.position = 'fixed';
+        drop.style.width = '2px';
+        drop.style.height = '15px';
+        drop.style.backgroundColor = 'rgba(0,0,255,0.6)';
+        drop.style.top = '0px';
+        drop.style.left = Math.random()*window.innerWidth + 'px';
+        document.body.appendChild(drop);
+
+        anime({
+          targets: drop,
+          translateY: window.innerHeight,
+          easing: 'linear',
+          duration: 2000,
+          complete: () => drop.remove()
+        });
+
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+    }
+  </script>
+</body>
+</html>
